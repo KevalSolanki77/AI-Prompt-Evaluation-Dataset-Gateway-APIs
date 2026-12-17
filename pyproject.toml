@@ -1,0 +1,22 @@
+[project]
+name = "eval-gateway"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "KevalSolanki77", email = "kevalsolanki796@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.168.1",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+eval-gateway = "eval_gateway:main"
+
+[build-system]
+requires = ["uv_build>=0.11.28,<0.12.0"]
+build-backend = "uv_build"
