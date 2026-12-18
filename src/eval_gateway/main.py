@@ -1,14 +1,42 @@
-import json
 from typing import Annotated
-from fastapi import FastAPI, HTTPException, status, Query
-from fastapi.responses import JSONResponse, Response
+from fastapi import FastAPI, status, Query, Request
+from fastapi.responses import JSONResponse
 from src.eval_gateway.store import load_prompts, save_prompts
 from src.eval_gateway.schemas import CreatePrompt, UpdatePrompt
+
+class APIException(Exception):
+    def __init__(
+        self, 
+        title:str, 
+        status_code:int, 
+        detail:str, 
+        type: str = 'about:blank'
+    ):
+        super().__init__(detail)
+        self.type = type
+        self.title = title
+        self.status_code = status_code
+        self.detail = detail
+
 
 app = FastAPI(
     title="AI Prompt Evaluation Gateway",
     description="FastAPI App" 
 )
+
+@app.exception_handler(APIException)
+async def api_exception_handler(request: Request, e: APIException) -> JSONResponse:
+    return JSONResponse(
+        status_code=e.status_code,
+        media_type="application/problem+json",
+        content={
+            "type": e.type,
+            "title": e.title,
+            "status": e.status_code,
+            "detail": e.detail,
+            "instance": str(request.url.path)
+        }
+    )
 
 @app.get("/")
 async def home():
@@ -43,7 +71,11 @@ async def fetch_prompt(prompt_id: str):
     prompts = load_prompts()
 
     if prompt_id not in prompts:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Prompt Not Found!!")
+        raise APIException(
+            title="Prompt Not Found",
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Prompt {prompt_id} does not exist."
+        )
 
     prompt = prompts[prompt_id]
     return JSONResponse(content=prompt, status_code=status.HTTP_200_OK)
@@ -56,19 +88,28 @@ async def create_prompt(prompt: CreatePrompt):
     prompts = load_prompts()
 
     if prompt.id in prompts:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Prompt already exists in the Database")
+        raise APIException(
+            title="Prompt already exists",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Prompt {prompt.id} already exists."
+        )
 
     prompts[prompt.id] = prompt.model_dump()
 
     save_prompts(prompts)
 
 
+## Update existing prompt
 @app.patch("/v1/prompts/{prompt_id}", status_code=status.HTTP_200_OK)
 async def update_prompt(prompt_data: UpdatePrompt, prompt_id:str):
     prompts = load_prompts()
 
     if prompt_id not in prompts:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Prompt Not Found")
+        raise APIException(
+            title="Prompt does not exists",
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Prompt {prompt_id} does not exist."
+        )
 
     for key, value in prompt_data.model_dump(exclude_unset=True).items():
         prompts[prompt_id][key] = value
@@ -81,9 +122,10 @@ async def delete_prompt(prompt_id:str):
     prompts = load_prompts()
 
     if prompt_id not in prompts:
-        raise HTTPException(
+        raise APIException(
+            title="Prompt does not exist.",
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Prompt Not Found!!!"
+            detail=f"Prompt {prompt_id} does not exist."
         )
 
     del prompts[prompt_id]
