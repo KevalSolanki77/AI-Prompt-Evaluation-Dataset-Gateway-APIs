@@ -8,13 +8,14 @@ from uuid import uuid4
 from fastapi import APIRouter, BackgroundTasks, status, Depends
 
 from eval_gateway.db.store import RUNS_DB, load_prompts
-from src.eval_gateway.schemas.run import RunOut, CreateRun
-from src.eval_gateway.dependencies import require_admin, get_current_role
-from src.eval_gateway.exceptions import APIException
+from eval_gateway.schemas.run import RunOut, CreateRun
+from eval_gateway.dependencies import require_admin, get_current_role
+from eval_gateway.exceptions import APIException
 
 router = APIRouter(prefix="/v1", tags=["Evaluation Runs"])
 
 
+## simulates single LLM call with Async
 async def execute_single_case(case_id, semaphore) -> dict:
     async with semaphore:
         start = time.perf_counter()
@@ -27,6 +28,8 @@ async def execute_single_case(case_id, semaphore) -> dict:
             "latency_ms": latency_ms
         }
 
+
+## Executes the test on given prompt 
 async def execute_eval_run(run_id: str, prompt_id: str, max_concurrent: int = 5) -> None:
     try:
         semaphore = asyncio.Semaphore(max_concurrent)  # Number of Test case that concurretly run
@@ -90,6 +93,8 @@ async def trigger_eval_run(
     background_tasks.add_task(execute_eval_run, run_id, prompt_id)
     return record
 
+
+## Fetching details about test run
 @router.get("/runs/{run_id}", response_model=RunOut, status_code=status.HTTP_200_OK)
 async def get_eval_run(run_id: str, role: Annotated[str, Depends(get_current_role)]):
     run = RUNS_DB.get(run_id)

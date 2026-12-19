@@ -1,15 +1,14 @@
-import os
 import secrets
-from dotenv import load_dotenv 
 from typing import Annotated
+
 from fastapi import Depends, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from src.eval_gateway.exceptions import APIException
 
-load_dotenv()
+from eval_gateway.exceptions import APIException
+from eval_gateway.core.config import settings
 
-API_ADMIN_KEY = os.getenv("API_ADMIN_KEY")
-API_READONLY_KEY = os.getenv("API_READONLY_KEY")
+API_ADMIN_KEY = settings.API_ADMIN_KEY.get_secret_value()
+API_READONLY_KEY =  settings.API_READONLY_KEY.get_secret_value()
 
 bearer_scheme = HTTPBearer()
 

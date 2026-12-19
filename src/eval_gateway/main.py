@@ -1,8 +1,8 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from src.eval_gateway.exceptions import APIException
-from src.eval_gateway.routers import prompts, runs
+from eval_gateway.exceptions import APIException
+from eval_gateway.routers import prompts, runs
 
 app = FastAPI(
     title="AI Prompt Evaluation Gateway",

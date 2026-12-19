@@ -3,22 +3,23 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse
 
-from src.eval_gateway.schemas.prompt import CreatePrompt, UpdatePrompt
-from src.eval_gateway.exceptions import APIException
+from eval_gateway.schemas.prompt import CreatePrompt, UpdatePrompt
+from eval_gateway.exceptions import APIException
 from eval_gateway.db.store import load_prompts, save_prompts
-from src.eval_gateway.dependencies import get_current_role, require_admin
+from eval_gateway.dependencies import get_current_role, require_admin
 
 
 router = APIRouter(prefix="/v1/prompts", tags=["Prompts"])
 
-# List all prompts that are in the Database
-@router.get("/v1/prompts")
+
+## List all prompts that are in the Database
+@router.get("/", status_code=status.HTTP_200_OK)
 async def list_prompts(
     role: Annotated[str, Depends(get_current_role)],
     tag: Annotated[str | None, Query(min_length=2, max_length=30, description='Filter Prompts by tags')] = None,
     limit: Annotated[int, Query(ge=1, le = 100, description='Max number of items to return')] = 3,
     offset: Annotated[int, Query(ge=0, description='Number of items to skip')] = 0
-):
+) -> JSONResponse:
     prompts = list(load_prompts().values())
     
     if tag:
@@ -32,8 +33,8 @@ async def list_prompts(
     }, status_code=status.HTTP_200_OK)
 
 
-# Fetch a particular Prompt
-@router.get("/v1/prompts/{prompt_id}")
+## Fetch a particular Prompt
+@router.get("/{prompt_id}")
 async def fetch_prompt(prompt_id: str, role: Annotated[str, Depends(get_current_role)]):
     prompts = load_prompts()
 
@@ -48,8 +49,8 @@ async def fetch_prompt(prompt_id: str, role: Annotated[str, Depends(get_current_
     return JSONResponse(content=prompt, status_code=status.HTTP_200_OK)
 
 
-# Create a new prompt
-@router.post("/v1/prompts", status_code=status.HTTP_201_CREATED)
+## Create a new prompt
+@router.post("/", status_code=status.HTTP_201_CREATED)
 async def create_prompt(prompt: CreatePrompt, role: Annotated[str, Depends(require_admin)]):
 
     prompts = load_prompts()
@@ -67,23 +68,28 @@ async def create_prompt(prompt: CreatePrompt, role: Annotated[str, Depends(requi
 
 
 ## Update existing prompt
-@router.patch("/v1/prompts/{prompt_id}", status_code=status.HTTP_200_OK)
+@router.patch("/{prompt_id}", status_code=status.HTTP_200_OK)
 async def update_prompt(prompt_id:str, prompt_data: UpdatePrompt, role: Annotated[str, Depends(require_admin)]):
     prompts = load_prompts()
 
     if prompt_id not in prompts:
         raise APIException(
-            title="Prompt does not exists",
+            title="Prompt does not exist.",
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Prompt {prompt_id} does not exist."
         )
 
-    for key, value in prompt_data.model_dump(exclude_unset=True).items():
+    for key, value in prompt_data.model_dump(
+        exclude_unset=True,
+        exclude={"input_variables"},
+    ).items():
         prompts[prompt_id][key] = value
 
     save_prompts(prompts)
 
-@router.delete("/v1/prompts/{prompt_id}", status_code=status.HTTP_204_NO_CONTENT)
+
+## Delete a prompt from database
+@router.delete("/{prompt_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_prompt(prompt_id:str, role: Annotated[str, Depends(require_admin)]):
 
     prompts = load_prompts()

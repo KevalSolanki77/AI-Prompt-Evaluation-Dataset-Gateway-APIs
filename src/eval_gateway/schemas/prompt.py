@@ -39,13 +39,15 @@ class UpdatePrompt(BaseModel):
     @computed_field
     @property
     def input_variables(self) -> list[str]:
+        if self.template is None:
+            return None
         variables = re.findall(r'\{\{(\w+)\}\}', self.template)
         return list(dict.fromkeys(variables))
 
     @field_validator('tags', mode='after')
     @classmethod
     def validate_template(cls, tags:list[str]):
-        if tags in None:
+        if tags is None:
             return None 
         cleaned_tags = [tag.strip().lower() for tag in tags]
         return list(dict.fromkeys(cleaned_tags))
