@@ -16,7 +16,7 @@ def execute_eval_run(run_id: str, prompt_id: str) -> None:
     try:
         RUNS_DB[run_id]["status"] = "running"
 
-        #simulating the Executions 
+        ## simulating the Execution 
         time.sleep(5)
         total_cases = 10
         passed_cases = 8
@@ -54,14 +54,14 @@ async def trigger_eval_run(
 
     run_id = f"run_{uuid4().hex[:8]}"
     record = {
-        "run_id": run_id,
+        "id": run_id,
         "prompt_id": prompt_id,
         "dataset_name": payload.dataset_name,
         "status": "queued",
         "created_at": datetime.now(timezone.utc),
         "completed_at":None,
-        "total_case": 0,
-        "passed_case": 0,
+        "total_cases": 0,
+        "passed_cases": 0,
         "pass_rate": None,
         "error": None 
     }

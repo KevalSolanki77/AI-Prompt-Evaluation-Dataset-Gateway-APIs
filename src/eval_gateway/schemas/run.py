@@ -1,4 +1,4 @@
-import datetime 
+from datetime import datetime 
 from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, Field
 
@@ -16,5 +16,3 @@ class RunOut(BaseModel):
     passed_cases: int = 0
     pass_rate: float | None = None
     error: str | None = None
-
-
