@@ -6,7 +6,7 @@ from src.eval_gateway.routers import prompts, runs
 
 app = FastAPI(
     title="AI Prompt Evaluation Gateway",
-    description="FastAPI App" 
+    description="A RESTful backend API built with FastAPI and Pydantic v2 for managing versioned LLM prompt templates evaluation datasets, and async batch evaluation runs." 
 )
 
 @app.exception_handler(APIException)

@@ -1,4 +1,6 @@
 import time
+import asyncio
+import random
 from datetime import datetime, timezone
 from typing import Annotated
 from uuid import uuid4
@@ -12,20 +14,38 @@ from src.eval_gateway.exceptions import APIException
 
 router = APIRouter(prefix="/v1", tags=["Evaluation Runs"])
 
-def execute_eval_run(run_id: str, prompt_id: str) -> None:
+
+async def execute_single_case(case_id, semaphore) -> dict:
+    async with semaphore:
+        start = time.perf_counter()
+        await asyncio.sleep(random.random())  # simulating Network latency
+        end = time.perf_counter()
+        latency_ms = round((end - start) * 1000, 4)
+        return {
+            "case_id": case_id,
+            "passed": random.randint(0,3),
+            "latency_ms": latency_ms
+        }
+
+async def execute_eval_run(run_id: str, prompt_id: str, max_concurrent: int = 5) -> None:
     try:
+        semaphore = asyncio.Semaphore(max_concurrent)  # Number of Test case that concurretly run
+        
         RUNS_DB[run_id]["status"] = "running"
 
         ## simulating the Execution 
-        time.sleep(5)
-        total_cases = 10
-        passed_cases = 8
+        tasks = [execute_single_case(i+1, semaphore) for i in range(random.randint(1, 10))]
+        results = await asyncio.gather(*tasks)
+
+        total_cases = len(results)
+        passed_cases = sum(1 for res in results if res.get("passed"))
+        
         RUNS_DB[run_id].update({
             "status": "completed",
             "completed_at": datetime.now(timezone.utc),
             "total_cases": total_cases,
             "passed_cases": passed_cases,
-            "pass_rate": passed_cases / total_cases,
+            "pass_rate": round(passed_cases / total_cases, 2),
         })
     except Exception as e:
         RUNS_DB[run_id].update({
